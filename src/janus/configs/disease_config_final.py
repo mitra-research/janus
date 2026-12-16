@@ -424,8 +424,13 @@ DISEASE_CONFIGS: Dict[str, DiseaseConfig] = {
     ),
     "free_air": DiseaseConfig(
         scalar_features=[
+            "free_air_volume_cc",
+            "small_bowel_volume_cc",
             "colon_volume_cc",
+            "small_bowel_max_diameter_mm",
             "colon_max_diameter_mm",
+            "liver_volume_cc",
+            "liver_bbox_z_mm",
             "ascites_volume_cc",
         ],
         derived_features=[
@@ -647,8 +652,10 @@ DISEASE_CONFIGS: Dict[str, DiseaseConfig] = {
     "anasarca": DiseaseConfig(
         scalar_features=[
             "ascites_volume_cc",
+            "pleural_effusion_volume_cc",
             "global_fluid_ratio",
             "subcutaneous_fat_mean_hu",
+            "liver_mean_hu",
             "heart_volume_cc",
         ],
         derived_features=[

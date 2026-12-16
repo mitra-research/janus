@@ -42,6 +42,8 @@ def test_janus_safetensors_staging_and_strict_loading() -> None:
         assert len(sd) > 10
         assert cfg["best_macro_auc"] >= min_auc
 
-    # Verify strict=True PyTorch instantiation + weight loading
+    # Verify strict=True PyTorch instantiation + weight loading across both ResNet3D and DINOv3 GatedFusion!
     m_res, cfg_res = build_and_load_janus("resnet3d-masked-attn", repo_or_dir=bundle, device="cpu", strict=True)
     assert cfg_res["best_macro_auc"] > 0.86
+    m_gf, cfg_gf = build_and_load_janus("gated-fusion", repo_or_dir=bundle, device="cpu", strict=True)
+    assert cfg_gf["best_macro_auc"] > 0.88
