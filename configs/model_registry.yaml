@@ -1,30 +1,48 @@
 # JANUS Model Weights Registry (MITRA & HuggingFace Hub)
 huggingface_repo: "lavsendahal/janus"
-local_release_dir: "/scratch/railabs/ld258/hf_releases/janus"
+local_release_dir: "${JANUS_RELEASE_DIR:-./releases/janus}"
 
 variants:
   gated-fusion:
     architecture: "JanusGatedFusion"
-    macro_auroc: 0.8811
-    hf_subpath: "gated-fusion"
+    backbone: "DINOv3-ViT-S/16"
+    val_macro_auroc: 0.8811
+    merlin_test_macro_auroc: 0.8787
+    requires_masks: true
+    requires_scalars: true
     is_flagship: true
   masked-attn:
     architecture: "JanusMaskedAttn"
-    macro_auroc: 0.8667
-    hf_subpath: "masked-attn"
-  gap:
-    architecture: "JanusGAP"
-    macro_auroc: 0.8488
-    hf_subpath: "gap"
-  scalar-fusion:
-    architecture: "JanusScalarFusion"
-    macro_auroc: 0.8332
-    hf_subpath: "scalar-fusion"
+    backbone: "DINOv3-ViT-S/16"
+    val_macro_auroc: 0.8667
+    merlin_test_macro_auroc: 0.8604
+    requires_masks: true
+    requires_scalars: false
   resnet3d-masked-attn:
     architecture: "JanusResNet3DMaskedAttn"
-    macro_auroc: 0.8648
-    hf_subpath: "resnet3d-masked-attn"
+    backbone: "I3ResNet152"
+    val_macro_auroc: 0.8648
+    merlin_test_macro_auroc: 0.8480
+    requires_masks: true
+    requires_scalars: false
+  gap:
+    architecture: "JanusGAP"
+    backbone: "DINOv3-ViT-S/16"
+    val_macro_auroc: 0.8488
+    merlin_test_macro_auroc: 0.8423
+    requires_masks: false
+    requires_scalars: false
+  scalar-fusion:
+    architecture: "JanusScalarFusion"
+    backbone: "DINOv3-ViT-S/16"
+    val_macro_auroc: 0.8332
+    merlin_test_macro_auroc: 0.8337
+    requires_masks: true
+    requires_scalars: true
   resnet3d-gap:
     architecture: "JanusResNet3DGAP"
-    macro_auroc: 0.8318
-    hf_subpath: "resnet3d-gap"
+    backbone: "I3ResNet152"
+    val_macro_auroc: 0.8318
+    merlin_test_macro_auroc: 0.8228
+    requires_masks: false
+    requires_scalars: false

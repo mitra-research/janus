@@ -1,18 +1,10 @@
 # @package _global_
-# Merlin Dataset Configuration
-# Internal dataset for training and validation
+# Stanford MERLIN Abdominal CT Dataset Configuration (n=25,275; 30 clinical findings)
 
 paths:
-  # Data packs (preprocessed CT volumes)
-  pack_root: /cachedata/ld258/janus/merlin/packs
-
-  # Scalar features from radiomics pipeline
-  features_parquet: /scratch/railabs/ld258/output/ct_triage/phenoct/merlin/features_v2/features_combined.parquet
-
-  # Disease labels
-  labels_csv: /scratch/railabs/ld258/dataset/merlin/merlinabdominalctdataset/zero_shot_findings_disease_cls.csv
-
-  # Train/Val/Test splits
-  train_ids: /home/ld258/cvit/ipredict/janus/splits/train_ids.txt
-  val_ids: /home/ld258/cvit/ipredict/janus/splits/val_ids.txt
-  test_ids: /home/ld258/cvit/ipredict/janus/splits/test_ids.txt
+  pack_root: ${oc.env:JANUS_PACK_ROOT,./data/merlin/packs}
+  features_parquet: ${oc.env:JANUS_FEATURES_PARQUET,./data/merlin/features_combined.parquet}
+  labels_csv: ${oc.env:JANUS_LABELS_CSV,./data/merlin/zero_shot_findings_disease_cls.csv}
+  train_ids: splits/train_ids.txt
+  val_ids: splits/val_ids.txt
+  test_ids: splits/test_ids.txt

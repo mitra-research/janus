@@ -51,7 +51,11 @@ class FeatureBank:
         """
         self.normalize_method = normalize
         self.stats: Dict[str, Dict[str, float]] = {}
-        
+
+        if not stats_path or not Path(stats_path).exists():
+            bundled_stats = Path(__file__).resolve().parents[1] / "configs" / "feature_stats.json"
+            if bundled_stats.exists():
+                stats_path = str(bundled_stats)
         if stats_path and Path(stats_path).exists():
             with open(stats_path, "r") as f:
                 self.stats = json.load(f)

@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use JANUS in your research, please cite it using the metadata below."
+title: "JANUS: Neuro-Symbolic Integration of Quantitative Anatomical Phenotypes and Visual Representations for 3D CT Classification"
+abstract: "Neuro-symbolic 3D CT disease classification framework coupling explicit physical CT image-derived phenotypes (CT-IDPs) with organ-routed visual attention via element-wise physiological gating."
+type: software
+version: "1.0.0"
+date-released: "2026-05-01"
+license: Apache-2.0
+repository-code: "https://github.com/lavsendahal/janus"
+url: "https://huggingface.co/lavsendahal/janus"
+identifiers:
+  - type: url
+    value: "https://arxiv.org/abs/2605.13813"
+    description: "MICCAI 2026 / arXiv Preprint"
+keywords:
+  - neuro-symbolic-ai
+  - computed-tomography
+  - image-derived-phenotypes
+  - organ-attention
+  - radiology
+authors:
+  - family-names: Dahal
+    given-names: Lavsen
+    orcid: "https://orcid.org/0000-0002-8991-759X"
+    affiliation: "Center for Virtual Imaging Trials, Department of Radiology, Duke University"

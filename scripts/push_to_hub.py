@@ -3,11 +3,11 @@
 Stage and/or upload JANUS checkpoints (`lavsendahal/janus`) as clean inference-only `model.safetensors` + `config.json`.
 
 Usage:
-  # Stage locally (no token needed):
-  python scripts/push_to_hub.py --export-dir /scratch/railabs/ld258/hf_releases/janus
+  # Stage locally:
+  python scripts/push_to_hub.py --runs-dir ./runs --export-dir ./releases/janus
 
   # Push staged release to HuggingFace Hub:
-  HF_TOKEN=... python scripts/push_to_hub.py --push
+  HF_TOKEN=... python scripts/push_to_hub.py --export-dir ./releases/janus --push
 """
 
 from __future__ import annotations
@@ -21,63 +21,62 @@ from pathlib import Path
 import torch
 from safetensors.torch import save_file
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
 HF_REPO = "lavsendahal/janus"
-RUNS = Path("/scratch/railabs/ld258/output/ct_triage/janus/runs")
-RES_RUNS = Path("/scratch/railabs/ld258/output/ct_triage/janus/JANUS_RESNET")
 
-MODELS = {
-    "gap": {
-        "arch": "JanusGAP",
+MODEL_SPECS = {
+    "gated-fusion": {
+        "arch": "JanusGatedFusion",
         "backbone": "DINOv3",
-        "ckpt": RUNS / "JanusGAP/2026-02-10_16-42-53_seed25/checkpoints/gap_best_macro_auc0.8488.pt",
-        "desc": "Janus GAP — DINOv3 backbone with global average pooling (baseline).",
-        "macro_auc": 0.8488,
-        "requires_segmentation_masks": False,
-        "requires_scalar_features": False,
+        "rel_ckpt": "JanusGatedFusion/2026-02-10_11-58-42_seed25/checkpoints/gated_fusion_best_macro_auc0.8811.pt",
+        "val_macro_auc": 0.8811,
+        "test_macro_auc": 0.8787,
+        "requires_segmentation_masks": True,
+        "requires_scalar_features": True,
     },
     "masked-attn": {
         "arch": "JanusMaskedAttn",
         "backbone": "DINOv3",
-        "ckpt": RUNS / "JanusMaskedAttn/2026-02-10_12-43-43_seed25/checkpoints/masked_attn_best_macro_auc0.8667.pt",
-        "desc": "Janus Masked Attention — DINOv3 backbone with per-disease organ-masked attention pooling.",
-        "macro_auc": 0.8667,
+        "rel_ckpt": "JanusMaskedAttn/2026-02-10_12-43-43_seed25/checkpoints/masked_attn_best_macro_auc0.8667.pt",
+        "val_macro_auc": 0.8667,
+        "test_macro_auc": 0.8604,
         "requires_segmentation_masks": True,
+        "requires_scalar_features": False,
+    },
+    "resnet3d-masked-attn": {
+        "arch": "JanusResNet3DMaskedAttn",
+        "backbone": "ResNet3D",
+        "rel_ckpt": "JanusResNet3DMaskedAttn/2026-02-26_18-14-11_seed25/checkpoints/janusresnet3dmaskedattn_best_macro_auc0.8648.pt",
+        "val_macro_auc": 0.8648,
+        "test_macro_auc": 0.8480,
+        "requires_segmentation_masks": True,
+        "requires_scalar_features": False,
+    },
+    "gap": {
+        "arch": "JanusGAP",
+        "backbone": "DINOv3",
+        "rel_ckpt": "JanusGAP/2026-02-10_16-42-53_seed25/checkpoints/gap_best_macro_auc0.8488.pt",
+        "val_macro_auc": 0.8488,
+        "test_macro_auc": 0.8423,
+        "requires_segmentation_masks": False,
         "requires_scalar_features": False,
     },
     "scalar-fusion": {
         "arch": "JanusScalarFusion",
         "backbone": "DINOv3",
-        "ckpt": RUNS / "JanusScalarFusion/2026-02-11_11-02-50_seed25/checkpoints/scalar_fusion_best_macro_auc0.8332.pt",
-        "desc": "Janus Scalar Fusion — DINOv3 backbone concatenated with CT-IDP quantitative phenotypes.",
-        "macro_auc": 0.8332,
-        "requires_segmentation_masks": True,
-        "requires_scalar_features": True,
-    },
-    "gated-fusion": {
-        "arch": "JanusGatedFusion",
-        "backbone": "DINOv3",
-        "ckpt": RUNS / "JanusGatedFusion/2026-02-10_11-58-42_seed25/checkpoints/gated_fusion_best_macro_auc0.8811.pt",
-        "desc": "Janus Gated Fusion (Flagship MICCAI 2026) — Neuro-symbolic CT-IDP gating over organ-routed visual features.",
-        "macro_auc": 0.8811,
+        "rel_ckpt": "JanusScalarFusion/2026-02-11_11-02-50_seed25/checkpoints/scalar_fusion_best_macro_auc0.8332.pt",
+        "val_macro_auc": 0.8332,
+        "test_macro_auc": 0.8337,
         "requires_segmentation_masks": True,
         "requires_scalar_features": True,
     },
     "resnet3d-gap": {
         "arch": "JanusResNet3DGAP",
         "backbone": "ResNet3D",
-        "ckpt": RES_RUNS / "JanusResNet3DGAP/2026-02-26_18-13-36_seed25/checkpoints/janusresnet3dgap_best_macro_auc0.8318.pt",
-        "desc": "Janus 3D ResNet GAP baseline.",
-        "macro_auc": 0.8318,
+        "rel_ckpt": "JanusResNet3DGAP/2026-02-26_18-13-36_seed25/checkpoints/janusresnet3dgap_best_macro_auc0.8318.pt",
+        "val_macro_auc": 0.8318,
+        "test_macro_auc": 0.8228,
         "requires_segmentation_masks": False,
-        "requires_scalar_features": False,
-    },
-    "resnet3d-masked-attn": {
-        "arch": "JanusResNet3DMaskedAttn",
-        "backbone": "ResNet3D",
-        "ckpt": RES_RUNS / "JanusResNet3DMaskedAttn/2026-02-26_18-14-11_seed25/checkpoints/janusresnet3dmaskedattn_best_macro_auc0.8648.pt",
-        "desc": "Janus 3D ResNet with per-disease organ-masked attention pooling.",
-        "macro_auc": 0.8648,
-        "requires_segmentation_masks": True,
         "requires_scalar_features": False,
     },
 }
@@ -86,9 +85,10 @@ MODELS = {
 def build_readme(staged: dict[str, dict]) -> str:
     rows = []
     for k, v in staged.items():
+        test_str = f"**{v['test_macro_auc']:.4f}**" if v.get("test_macro_auc") else "—"
         rows.append(
-            f"| `{k}` | {v['backbone']} | `{v['architecture_class']}` | **{v['best_macro_auc']:.4f}** | "
-            f"{'Yes' if v['requires_segmentation_masks'] else 'No'} | {'Yes' if v['requires_scalar_features'] else 'No'} |"
+            f"| `{k}` | {v['backbone']} | `{v['architecture_class']}` | {v['best_macro_auc']:.4f} | "
+            f"{test_str} | {'Yes' if v['requires_segmentation_masks'] else 'No'} | {'Yes' if v['requires_scalar_features'] else 'No'} |"
         )
     table = "\n".join(rows)
     return f"""---
@@ -104,25 +104,28 @@ tags:
 
 # JANUS: Neuro-Symbolic Integration of Quantitative Anatomical Phenotypes & 3D Visual Representations
 
-Official pretrained checkpoints for **JANUS** (*MICCAI 2026*, [arXiv:2605.13813](https://arxiv.org/abs/2605.13813)), evaluated on MERLIN (`n = 5,082` test) and Duke (`n = 2,000` external).
+Official pretrained `safetensors` checkpoints for **JANUS** (*MICCAI 2026*, [arXiv:2605.13813](https://arxiv.org/abs/2605.13813)), verified on the Stanford MERLIN official test split (`n = 5,082`).
 
 ## Variants
 
-| Variant | Backbone | Architecture | Macro AUROC | Organ Masks | CT-IDP Scalars |
-| :--- | :--- | :--- | ---: | :---: | :---: |
+| Variant | Backbone | Architecture | Val Macro-AUROC | Test Macro-AUROC (`n = 5,082`) | Organ Masks | CT-IDP Scalars |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: |
 {table}
 """
 
 
-def stage_all(export_dir: Path, selected: list[str]) -> dict[str, dict]:
+def stage_all(runs_dir: Path, resnet_runs_dir: Path, export_dir: Path, selected: list[str]) -> dict[str, dict]:
     export_dir.mkdir(parents=True, exist_ok=True)
     staged: dict[str, dict] = {}
 
     for vname in selected:
-        info = MODELS[vname]
-        ckpt_p = info["ckpt"]
+        info = MODEL_SPECS[vname]
+        base = resnet_runs_dir if vname.startswith("resnet3d-") else runs_dir
+        ckpt_p = base / info["rel_ckpt"]
         if not ckpt_p.exists():
-            print(f"[SKIP] Missing checkpoint: {ckpt_p}")
+            existing_cfg = export_dir / vname / "config.json"
+            if existing_cfg.exists():
+                staged[vname] = json.loads(existing_cfg.read_text())
             continue
         vdir = export_dir / vname
         vdir.mkdir(parents=True, exist_ok=True)
@@ -146,7 +149,8 @@ def stage_all(export_dir: Path, selected: list[str]) -> dict[str, dict]:
             "labels": labels if labels else None,
             "image_size": int(model_cfg.get("image_size", 224)),
             "tri_stride": int(model_cfg.get("tri_stride", 1)),
-            "best_macro_auc": round(float(ckpt.get("best_metric", info["macro_auc"])), 4),
+            "best_macro_auc": round(float(ckpt.get("best_metric", info["val_macro_auc"])), 4),
+            "test_macro_auc": info["test_macro_auc"],
             "requires_segmentation_masks": info["requires_segmentation_masks"],
             "requires_scalar_features": info["requires_scalar_features"],
         }
@@ -155,25 +159,28 @@ def stage_all(export_dir: Path, selected: list[str]) -> dict[str, dict]:
         save_file(clean_sd, str(sf_path))
         (vdir / "config.json").write_text(json.dumps(inf_cfg, indent=2))
         staged[vname] = inf_cfg
-        print(f"[JANUS HF Bundle] Staged {vname} ({sf_path.stat().st_size / 1e6:.1f} MB, AUC={inf_cfg['best_macro_auc']}) -> {vdir}")
+        print(f"[JANUS HF Bundle] Staged {vname} ({sf_path.stat().st_size / 1e6:.1f} MB) -> {vdir}")
 
-    inf_script = Path(__file__).parent / "inference_hf.py"
-    if inf_script.exists():
-        shutil.copy2(inf_script, export_dir / "inference.py")
-    (export_dir / "README.md").write_text(build_readme(staged))
+    bundled_stats = REPO_ROOT / "src" / "janus" / "configs" / "feature_stats.json"
+    if bundled_stats.exists():
+        shutil.copy2(bundled_stats, export_dir / "feature_stats.json")
+    if staged:
+        (export_dir / "README.md").write_text(build_readme(staged))
     return staged
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--export-dir", type=Path, default=Path("/scratch/railabs/ld258/hf_releases/janus"))
-    ap.add_argument("--models", nargs="+", default=list(MODELS.keys()))
+    ap.add_argument("--runs-dir", type=Path, default=Path(os.environ.get("JANUS_RUNS_DIR", "./runs")))
+    ap.add_argument("--resnet-runs-dir", type=Path, default=Path(os.environ.get("JANUS_RESNET_RUNS_DIR", "./runs_resnet")))
+    ap.add_argument("--export-dir", type=Path, default=Path(os.environ.get("JANUS_RELEASE_DIR", "./releases/janus")))
+    ap.add_argument("--models", nargs="+", default=list(MODEL_SPECS.keys()))
     ap.add_argument("--repo-id", type=str, default=HF_REPO)
     ap.add_argument("--push", action="store_true")
     ap.add_argument("--token", type=str, default=os.environ.get("HF_TOKEN") or os.environ.get("HUGGINGFACE_HUB_TOKEN"))
     args = ap.parse_args()
 
-    stage_all(args.export_dir, args.models)
+    stage_all(args.runs_dir, args.resnet_runs_dir, args.export_dir, args.models)
 
     if args.push:
         if not args.token:

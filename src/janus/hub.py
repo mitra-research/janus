@@ -2,13 +2,14 @@
 MITRA & HuggingFace Hub model loader for JANUS (`lavsendahal/janus`).
 
 Supports loading inference-only `model.safetensors` + `config.json` across all four
-JANUS neuro-symbolic variants (`gap`, `masked-attn`, `scalar-fusion`, `gated-fusion`)
-and ResNet3D baselines from either a local release directory or HuggingFace Hub.
+JANUS neuro-symbolic variants (`gated-fusion`, `masked-attn`, `scalar-fusion`, `gap`)
+and 3D ResNet variants (`resnet3d-masked-attn`, `resnet3d-gap`) from HuggingFace Hub or a local directory.
 """
 
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple, Union
 
@@ -18,12 +19,21 @@ from safetensors.torch import load_file
 DEFAULT_HF_REPO = "lavsendahal/janus"
 
 
+def _resolve_repo_or_dir(repo_or_dir: Union[str, Path]) -> Union[str, Path]:
+    if str(repo_or_dir) == DEFAULT_HF_REPO and os.environ.get("JANUS_RELEASE_DIR"):
+        env_dir = Path(os.environ["JANUS_RELEASE_DIR"])
+        if env_dir.is_dir():
+            return env_dir
+    return repo_or_dir
+
+
 def load_janus_safetensors(
     repo_or_dir: Union[str, Path] = DEFAULT_HF_REPO,
     variant: str = "gated-fusion",
     token: Optional[str] = None,
 ) -> Tuple[Dict[str, torch.Tensor], Dict[str, Any]]:
     """Return `(state_dict, config_dict)` for any published JANUS variant."""
+    repo_or_dir = _resolve_repo_or_dir(repo_or_dir)
     p = Path(repo_or_dir)
     if p.is_dir():
         sub = p / variant if (p / variant / "model.safetensors").exists() else p
@@ -42,8 +52,8 @@ def load_janus_safetensors(
 
 
 def build_and_load_janus(
-    variant: str = "gap",
-    repo_or_dir: Union[str, Path] = "/scratch/railabs/ld258/hf_releases/janus",
+    variant: str = "gated-fusion",
+    repo_or_dir: Union[str, Path] = DEFAULT_HF_REPO,
     device: Union[str, torch.device] = "cpu",
     strict: bool = True,
     token: Optional[str] = None,
@@ -75,11 +85,7 @@ def build_and_load_janus(
         b_var = cfg.get("backbone_variant", "S")
         img_sz = int(cfg.get("image_size", 224))
         tri_st = int(cfg.get("tri_stride", 1))
-        if arch in {"JanusGAP", "JanusMaskedAttn"}:
-            model = cls(num_diseases=n_labels, variant=b_var, image_size=img_sz, tri_stride=tri_st)
-        else:
-            # Fusion models determine per-disease scalar input dimension dynamically from checkpoint weights or disease_config
-            model = cls(num_diseases=n_labels, variant=b_var, image_size=img_sz, tri_stride=tri_st)
+        model = cls(num_diseases=n_labels, variant=b_var, image_size=img_sz, tri_stride=tri_st)
 
     model.load_state_dict(state_dict, strict=strict)
     model.to(device).eval()
