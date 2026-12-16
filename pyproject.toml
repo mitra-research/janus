@@ -26,5 +26,9 @@ dependencies = [
   "scikit-learn>=1.3",
 ]
 
+[project.urls]
+Repository = "https://github.com/mitrasilico/janus"
+Models = "https://huggingface.co/lavsendahal/janus"
+
 [tool.setuptools.packages.find]
 where = ["src"]
