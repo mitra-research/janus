@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "janus-ct"
+version = "1.0.0"
+description = "JANUS: Neuro-Symbolic Integration of Quantitative Anatomical Phenotypes and 3D Visual Representations (MICCAI 2026)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+authors = [
+  {name = "Lavsen Dahal", email = "ld258@duke.edu"}
+]
+dependencies = [
+  "torch>=2.1",
+  "transformers>=4.40",
+  "safetensors>=0.4",
+  "huggingface_hub>=0.20",
+  "hydra-core>=1.3",
+  "omegaconf>=2.3",
+  "nibabel>=5.0",
+  "numpy>=1.23",
+  "scipy>=1.10",
+  "pandas>=2.0",
+  "scikit-learn>=1.3",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

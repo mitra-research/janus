@@ -160,10 +160,26 @@ def load_disease_config(config_path: str) -> Tuple[Dict[str, DiseaseConfig], Lis
     return disease_configs, loaded_diseases
 
 
-# Global state - will be set by load_config_globally() or remain as defaults
-_DISEASE_CONFIGS: Dict[str, DiseaseConfig] = {}
-_ALL_DISEASES: List[str] = []
-_CONFIG_LOADED = False
+# Global state - seeded from bundled disease_config_final.py + DEFAULT_ATTENTION_CONFIG,
+# and overridable at runtime via load_config_globally()
+def _build_default_configs() -> Tuple[Dict[str, DiseaseConfig], List[str]]:
+    bundled = Path(__file__).resolve().parent / "disease_config_final.py"
+    if bundled.exists():
+        return load_disease_config(str(bundled))
+    cfgs = {
+        name: DiseaseConfig(
+            attention_organs=list(attn.get("organs", [])),
+            attention_strategy=str(attn.get("strategy", "single")),
+            roi_key=attn.get("roi_key"),
+            dilation_mm=float(attn.get("dilation", 0.0)),
+        )
+        for name, attn in DEFAULT_ATTENTION_CONFIG.items()
+    }
+    return cfgs, list(cfgs.keys())
+
+
+_DISEASE_CONFIGS, _ALL_DISEASES = _build_default_configs()
+_CONFIG_LOADED = True
 
 
 def load_config_globally(config_path: str) -> None:
