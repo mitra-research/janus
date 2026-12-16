@@ -238,7 +238,10 @@ def main(cfg: DictConfig):
             batch = {k: v.to(device) if torch.is_tensor(v) else v for k, v in batch.items()}
 
             with torch.cuda.amp.autocast(enabled=use_amp):
-                output = model(batch, return_ungated=return_ungated, return_gates=return_gates)
+                if return_ungated or return_gates:
+                    output = model(batch, return_ungated=return_ungated, return_gates=return_gates)
+                else:
+                    output = model(batch)
 
             # Handle dict return vs plain tensor return
             if isinstance(output, dict):

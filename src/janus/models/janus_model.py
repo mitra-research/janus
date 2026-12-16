@@ -1371,7 +1371,7 @@ class JanusGatedFusion(nn.Module):
         gates_dict: Dict[str, torch.Tensor] = {} if return_gates else None
 
         # Debug flag: print features on first forward pass
-        debug_features = self.debug_features and not hasattr(self, "_debug_printed")
+        debug_features = getattr(self, "debug_features", False) and not hasattr(self, "_debug_printed")
         if debug_features:
             self._debug_printed = True
             print("\n" + "="*80)
