@@ -1,11 +1,11 @@
 # JANUS Model Weights Registry (MITRA & HuggingFace Hub)
-huggingface_repo: "lavsendahal/janus"
+huggingface_repo: "mitra-research/janus"
 local_release_dir: "${JANUS_RELEASE_DIR:-./releases/janus}"
 
 variants:
   gated-fusion:
     architecture: "JanusGatedFusion"
-    backbone: "DINOv3-ViT-S/16"
+    backbone: "DINOv3-ViT-B/16"
     val_macro_auroc: 0.8811
     merlin_test_macro_auroc: 0.8787
     requires_masks: true
@@ -13,7 +13,7 @@ variants:
     is_flagship: true
   masked-attn:
     architecture: "JanusMaskedAttn"
-    backbone: "DINOv3-ViT-S/16"
+    backbone: "DINOv3-ViT-B/16"
     val_macro_auroc: 0.8667
     merlin_test_macro_auroc: 0.8604
     requires_masks: true
@@ -27,14 +27,14 @@ variants:
     requires_scalars: false
   gap:
     architecture: "JanusGAP"
-    backbone: "DINOv3-ViT-S/16"
+    backbone: "DINOv3-ViT-B/16"
     val_macro_auroc: 0.8488
     merlin_test_macro_auroc: 0.8423
     requires_masks: false
     requires_scalars: false
   scalar-fusion:
     architecture: "JanusScalarFusion"
-    backbone: "DINOv3-ViT-S/16"
+    backbone: "DINOv3-ViT-B/16"
     val_macro_auroc: 0.8332
     merlin_test_macro_auroc: 0.8337
     requires_masks: true

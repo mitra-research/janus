@@ -1,29 +1,32 @@
-# janus/__init__.py
 """
-Janus: Neuro-Symbolic CT Disease Classification
+JANUS: Neuro-Symbolic Integration of Quantitative Anatomical Phenotypes & Visual Representations.
 
-Four progressive model variants:
-1. GAP Baseline: DINOv3 + Global Average Pooling
-2. Masked Attention: + Organ-specific attention (comparative for steatosis)
-3. Scalar Fusion: + Body-normalized volumes, HU comparisons, diameter ratios
-4. Gated Fusion: Scalar features gate visual features
-
-Key Features:
-- 30 disease classification from CT scans
-- 14-channel organ segmentation masks
-- Body-size normalized volume features
-- Liver-spleen HU comparison for steatosis detection
-- Precise ROI attention for appendicitis
-- SBO diameter ratio (small_bowel / colon)
-
-Usage:
-    from janus.models import build_model_from_config
-    from janus.datamodules import JanusDataset, FeatureBank
-
-    model = build_model_from_config({
-        "model_type": "gated_fusion",
-        "num_diseases": 30,
-    })
+Provides 6 pretrained variants:
+  - `gated-fusion` (`JanusGatedFusion`, DINOv3 ViT-B/16 + Organ Masks + CT-IDP Element-Wise Gate)
+  - `masked-attn` (`JanusMaskedAttn`, DINOv3 ViT-B/16 + Organ Masks)
+  - `resnet3d-masked-attn` (`JanusResNet3DMaskedAttn`, I3ResNet152 + Organ Masks)
+  - `gap` (`JanusGAP`, DINOv3 ViT-B/16 Global Average Pooling)
+  - `scalar-fusion` (`JanusScalarFusion`, DINOv3 ViT-B/16 + Organ Masks + Scalar Concat)
+  - `resnet3d-gap` (`JanusResNet3DGAP`, I3ResNet152 Global Average Pooling)
 """
+
+from .hub import (
+    DEFAULT_HF_REPO,
+    build_and_load_janus,
+    list_available_models,
+    load_janus_safetensors,
+    load_pretrained,
+)
+from .single_scan import predict_single_ct
 
 __version__ = "1.0.0"
+
+__all__ = [
+    "__version__",
+    "DEFAULT_HF_REPO",
+    "build_and_load_janus",
+    "list_available_models",
+    "load_janus_safetensors",
+    "load_pretrained",
+    "predict_single_ct",
+]

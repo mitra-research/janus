@@ -2,7 +2,8 @@
 
 Official implementation and **Live Paper** benchmark suite for **JANUS** (*MICCAI 2026*, [arXiv:2605.13813](https://arxiv.org/abs/2605.13813)), coupling explicit physical 3D **CT-IDP** measurements (`mL`, `mm`, `HU`) with organ-routed visual features through element-wise physiological gating.
 
-- **Pretrained Weights (`6` models in `safetensors`):** [`lavsendahal/janus`](https://huggingface.co/lavsendahal/janus)
+- **Pretrained Weights (`6` models in `safetensors`):** [`mitra-research/janus`](https://huggingface.co/mitra-research/janus)
+- **Interactive Demo:** [`spaces/mitra-research/janus`](https://huggingface.co/spaces/mitra-research/janus)
 - **Segmentation Backend (Published Live Paper):** TotalSegmentator v2 (`total` + `body` + `kidney_cysts` packed into `20` canonical organ & cavity channels + CT-IDP physical phenotypes).
 
 ---
@@ -13,11 +14,11 @@ Split file `splits/test_ids.txt` SHA-256: `65c040c828c0008f6902496e30da63a9588a6
 
 | HuggingFace Variant | Architecture Class | Backbone | Organ Masks | CT-IDP Scalars | Val Macro-AUROC (`n = 5,018`) | Test Macro-AUROC (`n = 5,082`) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
-| **`gated-fusion`** *(Flagship)* | `JanusGatedFusion` | DINOv3 (`ViT-S/16`, 2.5D) | Yes | Yes (Element-wise gate) | **`0.8811`** | **`0.8787`** (`0.878725`) |
-| **`masked-attn`** | `JanusMaskedAttn` | DINOv3 (`ViT-S/16`, 2.5D) | Yes | No | `0.8667` | **`0.8604`** (`0.860363`) |
+| **`gated-fusion`** *(Flagship)* | `JanusGatedFusion` | DINOv3 (`ViT-B/16`, 2.5D) | Yes | Yes (Element-wise gate) | **`0.8811`** | **`0.8787`** (`0.878725`) |
+| **`masked-attn`** | `JanusMaskedAttn` | DINOv3 (`ViT-B/16`, 2.5D) | Yes | No | `0.8667` | **`0.8604`** (`0.860363`) |
 | **`resnet3d-masked-attn`** | `JanusResNet3DMaskedAttn` | I3ResNet152 (`3D`) | Yes | No | `0.8648` | **`0.8480`** (`0.847951`) |
-| `gap` | `JanusGAP` | DINOv3 (`ViT-S/16`, 2.5D) | No | No | `0.8488` | `0.8423` (`0.842333`) |
-| `scalar-fusion` | `JanusScalarFusion` | DINOv3 (`ViT-S/16`, 2.5D) | Yes | Yes (Concat) | `0.8332` | `0.8337` (`0.833691`) |
+| `gap` | `JanusGAP` | DINOv3 (`ViT-B/16`, 2.5D) | No | No | `0.8488` | `0.8423` (`0.842333`) |
+| `scalar-fusion` | `JanusScalarFusion` | DINOv3 (`ViT-B/16`, 2.5D) | Yes | Yes (Concat) | `0.8332` | `0.8337` (`0.833691`) |
 | `resnet3d-gap` | `JanusResNet3DGAP` | I3ResNet152 (`3D`) | No | No | `0.8318` | `0.8228` (`0.822774`) |
 
 ---
@@ -59,22 +60,24 @@ pip install -e .
 # Mask-free CT-only baseline
 python scripts/infer.py --ct scan.nii.gz --variant gap --output preds.csv
 
-# Full neuro-symbolic JANUS Gated Fusion (with pre-extracted CT-IDP phenotypes or automatic extraction via ct-idp)
+# Full neuro-symbolic JANUS Gated Fusion with automatic TotalSegmentator + CT-IDP extraction
+python scripts/infer.py --ct scan.nii.gz --variant gated-fusion --auto-segment --output preds.csv
+
+# Or with precomputed TotalSegmentator masks
 python scripts/infer.py \
   --ct scan.nii.gz \
   --seg totalseg_multilabel.nii.gz \
   --body body.nii.gz \
-  --features features.parquet \
   --variant gated-fusion \
   --output preds.csv
 ```
 
 ### 2. Python API
 ```python
-from janus import load_pretrained, list_available_models
+from janus import load_pretrained, list_available_models, predict_single_ct
 
 print(list_available_models())
-model, cfg = load_pretrained("gated-fusion", repo_id="lavsendahal/janus", device="cuda")
+model, cfg = load_pretrained("gated-fusion", repo_id="mitra-research/janus", device="cuda")
 ```
 
 ### 3. Reproduce the Published MERLIN Live Paper Benchmark (`n = 5,082`)

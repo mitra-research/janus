@@ -16,7 +16,7 @@ from typing import Any, Dict, Optional, Tuple, Union
 import torch
 from safetensors.torch import load_file
 
-DEFAULT_HF_REPO = "lavsendahal/janus"
+DEFAULT_HF_REPO = "mitra-research/janus"
 
 
 def _resolve_repo_or_dir(repo_or_dir: Union[str, Path]) -> Union[str, Path]:
@@ -82,10 +82,14 @@ def build_and_load_janus(
         from .models import janus_model as m_jan
 
         cls = getattr(m_jan, arch)
-        b_var = cfg.get("backbone_variant", "S")
+        b_var = cfg.get("backbone_variant", "B")
         img_sz = int(cfg.get("image_size", 224))
         tri_st = int(cfg.get("tri_stride", 1))
-        model = cls(num_diseases=n_labels, variant=b_var, image_size=img_sz, tri_stride=tri_st)
+        labels = cfg.get("labels")
+        if arch == "JanusGAP":
+            model = cls(num_diseases=n_labels, variant=b_var, image_size=img_sz, tri_stride=tri_st, pretrained=False)
+        else:
+            model = cls(num_diseases=n_labels, disease_names=labels, variant=b_var, image_size=img_sz, tri_stride=tri_st, pretrained=False)
 
     model.load_state_dict(state_dict, strict=strict)
     model.to(device).eval()

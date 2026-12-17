@@ -35,7 +35,7 @@ from typing import Dict, List, Optional, Any, Tuple, Union
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from transformers import AutoModel
+from transformers import AutoConfig, AutoModel
 
 from ..configs.disease_config import (
     ORGAN_TO_CHANNEL,
@@ -55,6 +55,41 @@ DINOV3_HF_IDS = {
     "B": "facebook/dinov3-vitb16-pretrain-lvd1689m",
     "L": "facebook/dinov3-vitl16-pretrain-lvd1689m",
 }
+
+_DINOV3_OFFLINE_SPECS = {
+    "S": {"hidden_size": 384, "intermediate_size": 1536, "num_attention_heads": 6, "num_hidden_layers": 12},
+    "B": {"hidden_size": 768, "intermediate_size": 3072, "num_attention_heads": 12, "num_hidden_layers": 12},
+    "L": {"hidden_size": 1024, "intermediate_size": 4096, "num_attention_heads": 16, "num_hidden_layers": 24},
+}
+
+
+def _build_dinov3_backbone(variant: str, image_size: int = 224, pretrained: bool = True) -> nn.Module:
+    v = variant.upper()
+    if v not in DINOV3_HF_IDS:
+        raise ValueError(f"Invalid variant '{variant}'. Must be one of: {list(DINOV3_HF_IDS.keys())}")
+    if pretrained:
+        return AutoModel.from_pretrained(DINOV3_HF_IDS[v], trust_remote_code=True)
+    spec = _DINOV3_OFFLINE_SPECS[v]
+    cfg = AutoConfig.for_model(
+        "dinov3_vit",
+        image_size=int(image_size),
+        patch_size=16,
+        num_channels=3,
+        num_register_tokens=4,
+        hidden_act="gelu",
+        layer_norm_eps=1e-5,
+        layerscale_value=1.0,
+        rope_theta=100.0,
+        pos_embed_rescale=2.0,
+        query_bias=True,
+        key_bias=False,
+        value_bias=True,
+        proj_bias=True,
+        mlp_bias=True,
+        use_gated_mlp=False,
+        **spec,
+    )
+    return AutoModel.from_config(cfg)
 
 
 # =============================================================================
@@ -465,6 +500,7 @@ class JanusGAP(nn.Module):
         tri_stride: int = 1,
         freeze_backbone: bool = True,
         use_gradient_checkpointing: bool = False,
+        pretrained: bool = True,
     ):
         super().__init__()
 
@@ -473,14 +509,7 @@ class JanusGAP(nn.Module):
         self.tri_stride = tri_stride
         self.variant = variant.upper()
 
-        # Get DINOv3 model ID from variant
-        if self.variant not in DINOV3_HF_IDS:
-            raise ValueError(f"Invalid variant '{variant}'. Must be one of: {list(DINOV3_HF_IDS.keys())}")
-
-        backbone_id = DINOV3_HF_IDS[self.variant]
-
-        # Load backbone
-        self.backbone = AutoModel.from_pretrained(backbone_id, trust_remote_code=True)
+        self.backbone = _build_dinov3_backbone(self.variant, image_size=self.image_size, pretrained=pretrained)
         self.hidden_dim = self.backbone.config.hidden_size
 
         # Store freeze setting
@@ -590,6 +619,7 @@ class JanusMaskedAttn(nn.Module):
         init_outside: float = 0.2,
         use_gradient_checkpointing: bool = False,
         allow_comparative: bool = False,  # Set False for fair comparison with GatedFusion
+        pretrained: bool = True,
     ):
         super().__init__()
 
@@ -604,14 +634,7 @@ class JanusMaskedAttn(nn.Module):
         self.variant = variant.upper()
         self.allow_comparative = allow_comparative
 
-        # Get DINOv3 model ID from variant
-        if self.variant not in DINOV3_HF_IDS:
-            raise ValueError(f"Invalid variant '{variant}'. Must be one of: {list(DINOV3_HF_IDS.keys())}")
-
-        backbone_id = DINOV3_HF_IDS[self.variant]
-
-        # Load backbone
-        self.backbone = AutoModel.from_pretrained(backbone_id, trust_remote_code=True)
+        self.backbone = _build_dinov3_backbone(self.variant, image_size=self.image_size, pretrained=pretrained)
         self.hidden_dim = self.backbone.config.hidden_size
 
         # Store freeze setting
@@ -835,6 +858,7 @@ class JanusScalarFusion(nn.Module):
         feature_stats_path: Optional[str] = None,
         use_gradient_checkpointing: bool = False,
         use_modality_gating: bool = False,  # Deprecated - use separate projectors instead
+        pretrained: bool = True,
     ):
         super().__init__()
 
@@ -855,14 +879,7 @@ class JanusScalarFusion(nn.Module):
             normalize="zscore",
         )
 
-        # Get DINOv3 model ID from variant
-        if self.variant not in DINOV3_HF_IDS:
-            raise ValueError(f"Invalid variant '{variant}'. Must be one of: {list(DINOV3_HF_IDS.keys())}")
-
-        backbone_id = DINOV3_HF_IDS[self.variant]
-
-        # Load backbone
-        self.backbone = AutoModel.from_pretrained(backbone_id, trust_remote_code=True)
+        self.backbone = _build_dinov3_backbone(self.variant, image_size=self.image_size, pretrained=pretrained)
         self.hidden_dim = self.backbone.config.hidden_size
 
         # Store freeze setting
@@ -1169,6 +1186,7 @@ class JanusGatedFusion(nn.Module):
         use_gradient_checkpointing: bool = False,
         visual_pooling: str = "masked_attn",  # "masked_attn" or "gap"
         allow_comparative: bool = False,  # Set True to use comparative attention for steatosis
+        pretrained: bool = True,
     ):
         super().__init__()
 
@@ -1193,14 +1211,7 @@ class JanusGatedFusion(nn.Module):
             normalize="zscore",
         )
 
-        # Get DINOv3 model ID from variant
-        if self.variant not in DINOV3_HF_IDS:
-            raise ValueError(f"Invalid variant '{variant}'. Must be one of: {list(DINOV3_HF_IDS.keys())}")
-
-        backbone_id = DINOV3_HF_IDS[self.variant]
-
-        # Load backbone
-        self.backbone = AutoModel.from_pretrained(backbone_id, trust_remote_code=True)
+        self.backbone = _build_dinov3_backbone(self.variant, image_size=self.image_size, pretrained=pretrained)
         self.hidden_dim = self.backbone.config.hidden_size
 
         # Store freeze setting

@@ -22,7 +22,7 @@ import torch
 from safetensors.torch import save_file
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-HF_REPO = "lavsendahal/janus"
+HF_REPO = "mitra-research/janus"
 
 MODEL_SPECS = {
     "gated-fusion": {
