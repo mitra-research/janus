@@ -91,6 +91,15 @@ def build_and_load_janus(
         else:
             model = cls(num_diseases=n_labels, disease_names=labels, variant=b_var, image_size=img_sz, tri_stride=tri_st, pretrained=False)
 
+    model_keys = set(model.state_dict().keys())
+    if any(k.startswith("backbone.model.layer.") for k in model_keys) and any(
+        k.startswith("backbone.layer.") for k in state_dict
+    ):
+        state_dict = {
+            ("backbone.model.layer." + k[len("backbone.layer.") :] if k.startswith("backbone.layer.") else k): v
+            for k, v in state_dict.items()
+        }
+
     model.load_state_dict(state_dict, strict=strict)
     model.to(device).eval()
     return model, cfg
