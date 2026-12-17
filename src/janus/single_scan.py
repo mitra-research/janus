@@ -128,13 +128,13 @@ def predict_single_ct(
     totalseg_fast: bool = False,
     case_id: str = "case_001",
     model_source: Union[str, Path] = DEFAULT_HF_REPO,
-    device: Union[str, torch.device] = "cuda" if torch.cuda.is_available() else "cpu",
+    device: Optional[Union[str, torch.device]] = None,
     loaded_model_and_cfg: Optional[Tuple[torch.nn.Module, Dict[str, Any]]] = None,
     work_dir: Optional[Union[str, Path]] = None,
 ) -> Dict[str, Any]:
     """Run single-scan inference for any of the 6 published JANUS variants."""
     t0 = time.perf_counter()
-    dev = torch.device(device)
+    dev = torch.device(device if device is not None else ("cuda" if torch.cuda.is_available() else "cpu"))
     timings: Dict[str, float] = {}
 
     t_load = time.perf_counter()
